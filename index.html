@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fermento Staff – Wine Pairing</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #FAF7F2; color: #2C2523; margin: 0; padding: 16px 16px 160px; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    h1 { color: #6B2737; font-family: Georgia, serif; text-align: center; margin-bottom: 4px; }
+    .sub { text-align: center; color: #6E6562; font-size: 0.9rem; margin-bottom: 16px; }
+    .key-box { background: #FFF; border: 1px solid #E5DDD3; border-radius: 10px; padding: 10px; margin-bottom: 16px; display: flex; gap: 8px; }
+    .key-box input { flex: 1; padding: 8px; border: 1px solid #CCC; border-radius: 6px; font-size: 0.85rem; }
+    h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #6B2737; margin: 18px 0 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dish { background: #fff; border: 1px solid #E5DDD3; border-radius: 10px; padding: 10px; font-size: 0.9rem; cursor: pointer; text-align: left; }
+    .dish.active { background: #6B2737; color: #fff; border-color: #6B2737; font-weight: 600; }
+        .bar { position: fixed; bottom: 65px; left: 12px; right: 12px; max-width: 536px; margin: 0 auto; background: #2C2523; color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: flex; justify-content: space-between; align-items: center; z-index: 9999; }
+    .btn { background: #C88A55; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: 0.5; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-top: 12px; border-left: 4px solid #6B2737; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .card.opp { border-left-color: #C88A55; }
+    .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #F3EAE0; color: #6B2737; margin-bottom: 6px; }
+    .best { background: #6B2737; color: #fff; margin-left: 6px; }
+    .wname { font-weight: 700; font-size: 1rem; }
+    .wreason { font-size: 0.88rem; color: #555; margin-top: 4px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>fermento · staff</h1>
+  <div class="sub">Seleziona i piatti ordinati al tavolo</div>
+  
+  <div class="key-box" id="keyBox">
+    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key di Google AI Studio">
+    <button class="btn" onclick="saveKey()">Salva</button>
+  </div>
+
+  <div id="menu"></div>
+  <div id="output"></div>
+</div>
+
+<div class="bar">
+  <span id="count">0 piatti selezionati</span>
+  <div>
+    <button class="btn" style="background:#555;margin-right:6px" onclick="resetAll()">Reset</button>
+    <button class="btn" id="goBtn" onclick="getPairings()" disabled>Trova 4 vini</button>
+  </div>
+</div>
+
+<script>
+  const MENU = {
+    "Antipasti": ["Dolce un corno!", "Dall'affettatrice", "Il cavolo del pariolino", "Palle in alto mare", "Ricciola fuor d'acqua", "La fame del pellegrino", "Figà e spàdon", "Il pesce del doge"],
+    "Primi": ["Cercasi saraceno!", "Mamuthones", "Tempi bui", "Bianco, rosso e raspone"],
+    "Secondi": ["La Fornarina", "Luganega in vestaglia"],
+    "Dolci": ["Cachi senza vergogna", "Zuppa inglese", "Tiramisù", "Gelato artigianale", "L'affogato"]
+  };
+
+  const MENU_DETAILS = {
+    "Dolce un corno!": "Cornetto salato con prosciutto cotto artigianale e insalata russa cremosa",
+    "Dall'affettatrice": "Salumi e formaggi italiani misti con gnocco fritto",
+    "Il cavolo del pariolino": "Sufflé di broccolo romanesco, piri piri, crema d'aglio e acciughe",
+    "Palle in alto mare": "Polpette di pesce fritte (cacciucco) con salsa di pomodoro piccante",
+    "Ricciola fuor d'acqua": "Carpaccio di ricciola, topinambur fritto, bottarga di muggine, citronette limone e menta",
+    "La fame del pellegrino": "Zuppa di ceci neri con trippa croccante fritta e paprika",
+    "Figà e spàdon": "Fegato di vitello affumicato, radicchio tardivo alla piastra, aceto balsamico e formaggio stagionato",
+    "Il pesce del doge": "Baccalà mantecato in pasta fresca al nero di seppia, crema di patate e limone, pomodori secchi",
+    "Cercasi saraceno!": "Gnocchi di pane della Valchiavenna con verza, patate, burro, salvia e crema di formaggio Casera",
+    "Mamuthones": "Ravioli sardi con ricotta, patate, pecorino e menta serviti con ragù di spalla d'agnello stracotta",
+    "Tempi bui": "Tagliatelle al cacao con ragù d'anatra, nocciole tostate, rosmarino e cannella",
+    "Bianco, rosso e raspone": "Risotto burro e Parmigiano 36 mesi con ragù di barbabietola",
+    "La Fornarina": "Punta di petto di manzo sous vide avvolta nel guanciale con purè di sedano rapa e porro arrosto",
+    "Luganega in vestaglia": "Involtino di cavolo rosso e salsiccia luganega con crema di Taleggio",
+    "Cachi senza vergogna": "Cachi caramellati con gelato alla stracciatella e crumble",
+    "Zuppa inglese": "Pan di Spagna al liquore con crema pasticcera e crema al cioccolato",
+    "Tiramisù": "Tiramisù classico italiano",
+    "Gelato artigianale": "Gelato e sorbetto artigianale",
+    "L'affogato": "Gelato alla crema affogato al caffè espresso"
+  };
+
+  const WINES = [
+    "Andreola Dirupo Valdobbiadene Superiore Brut | Bollicine | Veneto | 645 kr",
+    "Casa Caterina Brut Nature Cuvee 36 | Bollicine | Lombardia | 990 kr",
+    "Ferghettina Franciacorta Brut | Bollicine | Lombardia | 890 kr",
+    "Beatrice Cortese Inbolla Rosato | Bollicine | Piemonte | 890 kr",
+    "Marchesi di Gresy Moscato d'Asti La Serra | Bollicine Dolce | Piemonte | 620 kr",
+    "Balter 2016 Riserva Brut Trento | Bollicine | Trentino | 1190 kr",
+    "Ca del Bosco Prestige Rosé | Bollicine | Lombardia | 1490 kr",
+    "Ca del Bosco Cuvee Prestige | Bollicine | Lombardia | 1300 kr",
+    "Bellavista Satèn Franciacorta | Bollicine | Lombardia | 1620 kr",
+    "Cusumano 700slm Brut | Bollicine | Sicilia | 890 kr",
+    "Guy Michel Rosé Brut | Champagne | Francia | 1290 kr",
+    "Benoit Beaufort Tradition Grand Cru | Champagne | Francia | 990 kr",
+    "Chavost Blanc Assemblage Brut Nature | Champagne | Francia | 920 kr",
+    "Chavost Paradoxe Brut Nature | Champagne | Francia | 990 kr",
+    "Chavost Blanc de Chardonnay Brut Nature | Champagne | Francia | 1190 kr",
+    "Chavost Blanc de Meunier Brut Nature | Champagne | Francia | 1190 kr",
+    "Chavost Rosé Brut Nature | Champagne | Francia | 1590 kr",
+    "Beatrice Cortese Beami Sempre Rosato | Rosé | Piemonte | 680 kr",
+    "Fantini Calalenta Rosato | Rosé | Abruzzo | 560 kr",
+    "Canlibero Pink Freud | Rosé | Campania | 720 kr",
+    "Ottin Petite Arvine | Bianco | Val d'Aosta | 990 kr",
+    "Ottin Canto X Chardonnay | Bianco | Val d'Aosta | 1140 kr",
+    "Anselmet Chardonnay | Bianco | Val d'Aosta | 1290 kr",
+    "Fratelli Grasso Settembrino Langhe Chardonnay | Bianco | Piemonte | 720 kr",
+    "Delinquent Fin Cortese | Bianco | Piemonte | 680 kr",
+    "Marchesi di Gresy Villa Giulia Langhe Bianco | Bianco | Piemonte | 695 kr",
+    "Marchesi di Gresy Langhe Chardonnay | Bianco | Piemonte | 940 kr",
+    "Luca Canevaro Derthona Timorasso | Bianco | Piemonte | 860 kr",
+    "Poderi Aldo Conterno Bussiador Langhe 2021 | Bianco | Piemonte | 1720 kr",
+    "Paolo Manzone Roero Arneis | Bianco | Piemonte | 720 kr",
+    "Cascina Roera Le Aie Orangevin | Orange | Piemonte | 720 kr",
+    "Frecciarossa Gli Orti Riesling | Bianco | Lombardia | 690 kr",
+    "Tramin Gewurztraminer Nussbaumer | Bianco | Alto Adige | 860 kr",
+    "Tramin Gewurztraminer | Bianco | Alto Adige | 720 kr",
+    "Tramin Muller Thurgau | Bianco | Alto Adige | 695 kr",
+    "Tramin Tcuvée | Bianco | Alto Adige | 640 kr",
+    "J. Hofstätter Sauvignon Blanc | Bianco | Alto Adige | 690 kr",
+    "Stefano Pola Vigneti delle Dolomiti Riesling | Bianco | Veneto | 780 kr",
+    "Damijan Podversic Kaplja Orangevin | Orange | Friuli | 1190 kr",
+    "Damijan Podversic Ribolla Gialla Orangevin | Orange | Friuli | 1390 kr",
+    "Fattoria Amo Toscana Vernaccia | Bianco | Toscana | 670 kr",
+    "Guerrieri Guerriero Bianco | Bianco | Marche | 745 kr",
+    "Guerrieri Guerriero del Mare | Bianco | Marche | 990 kr",
+    "Masetti Mezzo Pieno Trebbiano | Bianco | Abruzzo | 820 kr",
+    "Fantini Calalenta Pecorino | Bianco | Abruzzo | 620 kr",
+    "Valentini Trebbiano 2020 | Bianco | Abruzzo | 2990 kr",
+    "Marco Carpineti Moro Bio Lazio Bianco | Bianco | Lazio | 820 kr",
+    "Canlibero Iastemma Orangevin | Orange | Campania | 845 kr",
+    "Canlibero V for Vittorio Orangevin | Orange | Campania | 820 kr",
+    "Enoz L'attimo Orangevin | Orange | Campania | 810 kr",
+    "Enoz La Mônade Orangevin | Orange | Campania | 810 kr",
+    "Vinosia L'Ariella Greco di Tufo | Bianco | Campania | 640 kr",
+    "Cusumano Jalè Chardonnay | Bianco | Sicilia | 960 kr",
+    "Cusumano Shamaris Grillo | Bianco | Sicilia | 690 kr",
+    "Cusumano Angibè | Bianco | Sicilia | 670 kr",
+    "Cusumano Alta Mora Etna Bianco | Bianco | Sicilia | 890 kr",
+    "Tenuta delle Terre Nere Etna Bianco Calderara Sottana | Bianco | Sicilia | 990 kr",
+    "Antonella Corda Vermentino di Sardegna | Bianco | Sardegna | 720 kr",
+    "Antonella Corda Kintari Vermentino di Gallura | Bianco | Sardegna | 820 kr",
+    "Flyinge Vingård Pegasus Natur Solaris | Bianco | Svezia | 720 kr",
+    "Flyinge Vingård Solera Svezia Solaris | Bianco | Svezia | 820 kr",
+    "Ottin Torrette Superieur Petit Rouge | Rosso | Val d'Aosta | 860 kr",
+    "Ottin L'emerico Pinot Nero | Rosso | Val d'Aosta | 1390 kr",
+    "Anselmet Semel Pater 2023 Pinot Nero | Rosso | Val d'Aosta | 1220 kr",
+    "Fratelli Grasso Trej | Rosso | Piemonte | 645 kr",
+    "Fratelli Grasso Barbaresco Vallegrande 2015 | Rosso | Piemonte | 990 kr",
+    "Paolo Manzone Nebbiolo d'Alba | Rosso | Piemonte | 790 kr",
+    "Paolo Manzone Barolo Riserva 2018 | Rosso | Piemonte | 1640 kr",
+    "Paolo Manzone Barolo Meriame 2016 | Rosso | Piemonte | 1590 kr",
+    "Paolo Manzone Barolo Serralunga 1,5L | Rosso | Piemonte | 1960 kr",
+    "Domenico Clerico Dolcetto d'Alba 2022 | Rosso | Piemonte | 660 kr",
+    "Domenico Clerico Barolo Aeroplanservaj 2019 | Rosso | Piemonte | 2190 kr",
+    "Luca Canevaro Colli Tortonesi Monleale Barbera | Rosso | Piemonte | 760 kr",
+    "Giacomo Conterno Vigna Arione 2021 Nebbiolo | Rosso | Piemonte | 2290 kr",
+    "Giacomo Conterno Vigna Francia 2019 Barbera | Rosso | Piemonte | 1490 kr",
+    "Giacomo Conterno Barolo Arione 2020 | Rosso | Piemonte | 4900 kr",
+    "Marchesi di Gresy Barbaresco Gaiun Martinenga 2020 | Rosso | Piemonte | 2190 kr",
+    "Marchesi di Gresy Langhe Virtus | Rosso | Piemonte | 1050 kr",
+    "Marchesi di Gresy Barbaresco Camp Gros 2016 | Rosso | Piemonte | 2490 kr",
+    "Marchesi di Gresy Merlot Da Solo 2012 | Rosso | Piemonte | 920 kr",
+    "Poderi Aldo Conterno Barolo Bussia 2020 | Rosso | Piemonte | 1990 kr",
+    "Rinaldi Giuseppe Barbera d'Alba 2023 | Rosso | Piemonte | 1590 kr",
+    "Vinory Nizza Saline 2020 Barbera | Rosso | Piemonte | 970 kr",
+    "Cascina Roera Barbera d'Asti San Martino 2020 | Rosso | Piemonte | 845 kr",
+    "Cascina Roera Cardin 2010 | Rosso | Piemonte | 770 kr",
+    "Beatrice Cortese Barbera d'Alba Barbea 2023 | Rosso | Piemonte | 780 kr",
+    "Beatrice Cortese Langhe Nebbiolo L'Altro 2022 | Rosso | Piemonte | 860 kr",
+    "Beatrice Cortese Langhe Nebbiolo 2021 | Rosso | Piemonte | 790 kr",
+    "Delinquent Schersa Nen Grignolino | Rosso | Piemonte | 705 kr",
+    "Delinquent Losna | Rosso | Piemonte | 690 kr",
+    "Delinquent Monferrato Nebbiolo Superiore | Rosso | Piemonte | 740 kr",
+    "Frecciarossa Carillo 2023 Pinot Nero | Rosso | Lombardia | 720 kr",
+    "Frecciarossa Giorgio Odero 2019 Pinot Nero | Rosso | Lombardia | 980 kr",
+    "Barbacan Rosso IGT 2021 Nebbiolo | Rosso | Lombardia | 790 kr",
+    "Barbacan Jazpemi 2021 Nebbiolo | Rosso | Lombardia | 1190 kr",
+    "Barbacan Sforzato della Valtellina | Rosso | Lombardia | 1890 kr",
+    "Barbacan Fracia Riserva 2019 | Rosso | Lombardia | 1740 kr",
+    "Corte San Benedetto Valpolicella Classico 2023 | Rosso | Veneto | 640 kr",
+    "Corte San Benedetto Ripasso Superiore 2019 | Rosso | Veneto | 720 kr",
+    "Corte San Benedetto Amarone Classico 2013 | Rosso | Veneto | 1200 kr",
+    "Monte dei Ragni Amarone Classico 2018 | Rosso | Veneto | 2990 kr",
+    "Damijan Podversic Prelit 2018 | Rosso | Friuli | 1190 kr",
+    "Moschioni Schioppettino 2012 | Rosso | Friuli | 1290 kr",
+    "Moschioni Celtico 2013 | Rosso | Friuli | 960 kr",
+    "Moschioni Real 2012 | Rosso | Friuli | 1090 kr",
+    "La Tosa Vignamorello 2020 | Rosso | Emilia-Romagna | 845 kr",
+    "La Tosa Luna Selvatica 2019 | Rosso | Emilia-Romagna | 980 kr",
+    "Ormanni Chianti Classico 2023 | Rosso | Toscana | 690 kr",
+    "Ormanni Chianti Classico Riserva Borro del Diavolo 2021 | Rosso | Toscana | 860 kr",
+    "Grattamacco Bolgheri DOC 2022 | Rosso | Toscana | 890 kr",
+    "Montevertine Le Pergole Torte 2020 | Rosso | Toscana | 4990 kr",
+    "Montevertine Pian del Ciampolo 2019 | Rosso | Toscana | 1190 kr",
+    "Podere Le Ripi Amore & Follia 2019 Syrah | Rosso | Toscana | 890 kr",
+    "Podere Le Ripi Brunello di Montalcino 2017 | Rosso | Toscana | 1790 kr",
+    "Tenuta San Guido Sassicaia 2021 | Rosso | Toscana | 5490 kr",
+    "Casanova di Neri Tenuta Nuova Brunello 2021 | Rosso | Toscana | 2450 kr",
+    "Casanova di Neri Brunello di Montalcino 2021 | Rosso | Toscana | 1490 kr",
+    "Guerrieri Guerriero Nero 2022 | Rosso | Marche | 770 kr",
+    "Milziade Altano Montefalco Rosso 2022 | Rosso | Umbria | 740 kr",
+    "Milziade Altano Sagrantino di Montefalco 2020 | Rosso | Umbria | 1080 kr",
+    "Masetti Quaranticinque 2020 Montepulciano | Rosso | Abruzzo | 990 kr",
+    "Marco Carpineti Tufaliccio | Rosso | Lazio | 740 kr",
+    "Luigi Tecce Satyricon 2019 Aglianico | Rosso | Campania | 890 kr",
+    "Luigi Tecce Puro Sangue Aglianico | Rosso | Campania | 1090 kr",
+    "Luigi Tecce Taurasi Poliphemo 2015 | Rosso | Campania | 1190 kr",
+    "Canlibero Super Sannios | Rosso | Campania | 720 kr",
+    "Enoz Il Chaos Primitivo | Rosso | Campania | 780 kr",
+    "Musto Carmelitano Piano del Moro 2015 Aglianico | Rosso | Basilicata | 790 kr",
+    "Parco dei Monaci Spaccasassi 2018 | Rosso | Basilicata | 920 kr",
+    "Tenuta delle Terre Nere Etna Rosso Santo Spirito 2023 | Rosso | Sicilia | 1090 kr",
+    "Tenuta delle Terre Nere Feudo di Mezzo | Rosso | Sicilia | 1090 kr",
+    "Tenuta delle Terre Nere Etna San Lorenzo | Rosso | Sicilia | 1290 kr",
+    "Tenuta delle Terre Nere Prephylloxera 2021/2023 | Rosso | Sicilia | 2290 kr",
+    "Tenuta delle Terre Nere Dagala di Bocca D'Orzo | Rosso | Sicilia | 2490 kr",
+    "Cortese Nostru Frappato | Rosso | Sicilia | 645 kr",
+    "Cusumano Noà | Rosso | Sicilia | 940 kr",
+    "Cusumano Alta Mora Etna Rosso | Rosso | Sicilia | 890 kr",
+    "Cusumano Sàgana Nero d'Avola | Rosso | Sicilia | 840 kr",
+    "Terre Sarde Passo Sardo 2023 Cannonau | Rosso | Sardegna | 620 kr",
+    "Argiolas Turriga 2020 | Rosso | Sardegna | 2390 kr",
+    "Argiolas Korem Bovale 2022 | Rosso | Sardegna | 1090 kr"
+  ];
+
+  let selected = new Set();
+  const savedKey = localStorage.getItem("fermento_gemini_key");
+  if (savedKey) {
+    document.getElementById("apiKeyInput").value = savedKey;
+    document.getElementById("keyBox").style.display = "none";
+  }
+
+  function saveKey() {
+    const val = document.getElementById("apiKeyInput").value.trim();
+    if (val) {
+      localStorage.setItem("fermento_gemini_key", val);
+      document.getElementById("keyBox").style.display = "none";
+      alert("Chiave salvata su questo dispositivo!");
+    }
+  }
+
+  const menuEl = document.getElementById("menu");
+  for (const [cat, items] of Object.entries(MENU)) {
+    menuEl.innerHTML += `<h2>${cat}</h2><div class="grid">${items.map(i => `<button class="dish" onclick="toggle(this,'${i.replace(/'/g,"\\'")}')">${i}</button>`).join("")}</div>`;
+  }
+
+  function toggle(el, name) {
+    selected.has(name) ? selected.delete(name) : selected.add(name);
+    el.classList.toggle("active");
+    document.getElementById("count").textContent = `${selected.size} piatti selezionati`;
+    document.getElementById("goBtn").disabled = selected.size === 0;
+  }
+
+  function resetAll() {
+    selected.clear();
+    document.querySelectorAll(".dish").forEach(d => d.classList.remove("active"));
+    document.getElementById("count").textContent = "0 piatti selezionati";
+    document.getElementById("goBtn").disabled = true;
+    document.getElementById("output").innerHTML = "";
+  }
+
+  async function getPairings() {
+    const apiKey = localStorage.getItem("fermento_gemini_key") || document.getElementById("apiKeyInput").value.trim();
+    if (!apiKey) {
+      document.getElementById("keyBox").style.display = "flex";
+      alert("Inserisci prima la tua API Key in alto!");
+      return;
+    }
+
+    const out = document.getElementById("output");
+    out.innerHTML = "<p style='text-align:center;margin-top:20px'>Analisi sommelier in corso...</p>";
+
+    const selectedDescriptions = [...selected].map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
+    const prompt = `Sei il sommelier del ristorante italiano Fermento a Göteborg.
+Piatti ordinati al tavolo: ${selectedDescriptions}.
+Carta dei vini disponibile: ${WINES.join(" | ")}.
+
+Compito:
+1. Scegli ESCLUSIVAMENTE vini presenti nella lista sopra.
+2. Stabilisci il colore principale più adatto per l'intero pasto (es. "Rosso" oppure "Bianco / Bollicine / Orange").
+3. Tra tutti i vini adatti di quel colore principale, dividili mentalmente in terzili di prezzo (bassa, media, alta) e scegli 1 vino per ogni fascia: lowTier, midTier, highTier.
+4. Indica quale dei 3 è il miglior pairing assoluto impostando "bestOverall": true solo su quello.
+5. Scegli 1 vino del colore opposto (oppositeColor) che regga comunque bene l'abbinamento.
+6. Scrivi una spiegazione da sommelier di 2 o 3 frasi (circa 35-45 parole in italiano) per ogni vino.
+
+Rispondi SOLO con questo JSON valido:
+{
+  "mainColor": "Nome colore",
+  "lowTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
+  "midTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": true },
+  "highTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
+  "oppositeColor": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo" }
+}`;
+
+    try {
+      const domain = ["generativelanguage", "googleapis", "com"].join(".");
+      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview"];
+      let data = null;
+      let lastError = "";
+
+      for (const m of models) {
+        const path = `/v1beta/models/${m}:generateContent?key=`;
+        const res = await fetch("https://" + domain + path + apiKey, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        const json = await res.json();
+        if (json.candidates) {
+          data = json;
+          break;
+        }
+        lastError = json.error ? json.error.message : "Errore risposta AI";
+      }
+
+      if (!data) throw new Error(lastError);
+      const d = JSON.parse(data.candidates[0].content.parts[0].text);
+
+      const renderCard = (tier, item, isOpp = false) => `
+        <div class="card ${isOpp ? 'opp' : ''}">
+          <span class="badge">${tier}</span>
+          ${item.bestOverall ? '<span class="badge best">⭐ Miglior Pairing Assoluto</span>' : ''}
+          <div class="wname">${item.name} · ${item.price}</div>
+          <div class="wreason">${item.reason}</div>
+        </div>`;
+
+      out.innerHTML = `<h2>Colore consigliato: ${d.mainColor}</h2>` +
+        renderCard("Fascia Bassa", d.lowTier) +
+        renderCard("Fascia Media", d.midTier) +
+        renderCard("Fascia Alta", d.highTier) +
+        `<h2>Alternativa Colore Opposto</h2>` +
+        renderCard("Colore Opposto", d.oppositeColor, true);
+      out.scrollIntoView({ behavior: "smooth" });
+    } catch (e) {
+      out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore: ${e.message}</p>`;
+    }
+  }
+</script>
+</body>
+</html>
