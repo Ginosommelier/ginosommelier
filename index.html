@@ -13,17 +13,21 @@
     .key-box input { flex: 1; padding: 8px; border: 1px solid #CCC; border-radius: 6px; font-size: 0.85rem; }
     h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #6B2737; margin: 18px 0 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .dish { background: #fff; border: 1px solid #E5DDD3; border-radius: 10px; padding: 10px; font-size: 0.9rem; cursor: pointer; text-align: left; }
+    .dish { background: #fff; border: 1px solid #E5DDD3; border-radius: 10px; padding: 10px; font-size: 0.9rem; cursor: pointer; text-align: left; transition: 0.12s; }
     .dish.active { background: #6B2737; color: #fff; border-color: #6B2737; font-weight: 600; }
-        .bar { position: fixed; bottom: 65px; left: 12px; right: 12px; max-width: 536px; margin: 0 auto; background: #2C2523; color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: flex; justify-content: space-between; align-items: center; z-index: 9999; }
+    .bar { position: fixed; bottom: 20px; left: 12px; right: 12px; max-width: 536px; margin: 0 auto; background: #2C2523; color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: flex; justify-content: space-between; align-items: center; z-index: 9999; }
     .btn { background: #C88A55; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-    .btn:disabled { opacity: 0.5; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .card { background: #fff; border-radius: 12px; padding: 14px; margin-top: 12px; border-left: 4px solid #6B2737; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
     .card.opp { border-left-color: #C88A55; }
     .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #F3EAE0; color: #6B2737; margin-bottom: 6px; }
     .best { background: #6B2737; color: #fff; margin-left: 6px; }
     .wname { font-weight: 700; font-size: 1rem; }
-    .wreason { font-size: 0.88rem; color: #555; margin-top: 4px; }
+    .wreason { font-size: 0.88rem; color: #555; margin-top: 4px; line-height: 1.4; }
+    .loader { text-align: center; margin-top: 24px; color: #6B2737; font-weight: 600; }
+    .spinner { width: 26px; height: 26px; border: 3px solid #E5DDD3; border-top-color: #6B2737; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meta { text-align: right; font-size: 0.72rem; color: #8C827E; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -222,7 +226,17 @@
     "Argiolas Korem Bovale 2022 | Rosso | Sardegna | 1090 kr"
   ];
 
+  // Pre-elabora i vini una sola volta al caricamento per alleggerire il prompt
+  const COMPACT_WINES = WINES.map(w => {
+    const [name, type, region, priceStr] = w.split(" | ");
+    const price = parseInt(priceStr, 10);
+    const tier = price <= 820 ? "BASSA" : (price <= 1250 ? "MEDIA" : "ALTA");
+    return `${name} (${type}, ${region}, ${price}kr, ${tier})`;
+  }).join("; ");
+
   let selected = new Set();
+  const cache = new Map();
+
   const savedKey = localStorage.getItem("fermento_gemini_key");
   if (savedKey) {
     document.getElementById("apiKeyInput").value = savedKey;
@@ -258,6 +272,26 @@
     document.getElementById("output").innerHTML = "";
   }
 
+  function renderResult(d, elapsedSec, fromCache = false) {
+    const out = document.getElementById("output");
+    const renderCard = (tier, item, isOpp = false) => `
+      <div class="card ${isOpp ? 'opp' : ''}">
+        <span class="badge">${tier}</span>
+        ${item.bestOverall ? '<span class="badge best">⭐ Miglior Pairing Assoluto</span>' : ''}
+        <div class="wname">${item.name} · ${item.price}</div>
+        <div class="wreason">${item.reason}</div>
+      </div>`;
+
+    out.innerHTML = `<h2>Colore consigliato: ${d.mainColor}</h2>` +
+      renderCard("Fascia Bassa (≤ 820 kr)", d.lowTier) +
+      renderCard("Fascia Media (821–1250 kr)", d.midTier) +
+      renderCard("Fascia Alta (> 1250 kr)", d.highTier) +
+      `<h2>Alternativa Colore Opposto</h2>` +
+      renderCard("Colore Opposto", d.oppositeColor, true) +
+      `<div class="meta">${fromCache ? "⚡ Risposta istantanea dalla cache" : `Risposta in ${elapsedSec}s`}</div>`;
+    out.scrollIntoView({ behavior: "smooth" });
+  }
+
   async function getPairings() {
     const apiKey = localStorage.getItem("fermento_gemini_key") || document.getElementById("apiKeyInput").value.trim();
     if (!apiKey) {
@@ -266,52 +300,57 @@
       return;
     }
 
+    const sortedDishes = [...selected].sort();
+    const cacheKey = sortedDishes.join("|");
+    if (cache.has(cacheKey)) {
+      renderResult(cache.get(cacheKey), "0.0", true);
+      return;
+    }
+
+    const goBtn = document.getElementById("goBtn");
     const out = document.getElementById("output");
-    out.innerHTML = "<p style='text-align:center;margin-top:20px'>Analisi sommelier in corso...</p>";
+    goBtn.disabled = true;
+    const startTime = performance.now();
 
-    const selectedDescriptions = [...selected].map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
-    const prompt = `Sei il sommelier del ristorante italiano Fermento a Göteborg.
-Piatti ordinati al tavolo: ${selectedDescriptions}.
-Carta dei vini disponibile: ${WINES.join(" | ")}.
+    out.innerHTML = `<div class="loader"><div class="spinner"></div>Scelta vini in corso... <span id="timer">0.0s</span></div>`;
+    const timerInterval = setInterval(() => {
+      const t = document.getElementById("timer");
+      if (t) t.textContent = ((performance.now() - startTime) / 1000).toFixed(1) + "s";
+    }, 100);
 
-Compito:
-1. Scegli ESCLUSIVAMENTE vini presenti nella lista sopra.
-2. Stabilisci il colore principale più adatto per l'intero pasto (es. "Rosso" oppure "Bianco / Bollicine / Orange").
-3. Tra tutti i vini adatti di quel colore principale, dividili mentalmente in terzili di prezzo (bassa, media, alta) e scegli 1 vino per ogni fascia: lowTier, midTier, highTier.
-4. Indica quale dei 3 è il miglior pairing assoluto impostando "bestOverall": true solo su quello.
-5. Scegli 1 vino del colore opposto (oppositeColor) che regga comunque bene l'abbinamento.
-6. Scrivi una spiegazione da sommelier di 2 o 3 frasi (circa 35-45 parole in italiano) per ogni vino.
-
-Rispondi SOLO con questo JSON valido:
-{
-  "mainColor": "Nome colore",
-  "lowTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
-  "midTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": true },
-  "highTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
-  "oppositeColor": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo" }
-}`;
+    const selectedDescriptions = sortedDishes.map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
+    const prompt = `Sommelier Fermento (Göteborg). Piatti: ${selectedDescriptions}.
+Carta vini: ${COMPACT_WINES}.
+Regole:
+- Scegli SOLO vini dalla carta.
+- Determina il colore principale ideale (es. "Rosso" o "Bianco / Bollicine / Orange").
+- Del colore principale, scegli 1 vino con tag BASSA (lowTier), 1 con tag MEDIA (midTier), 1 con tag ALTA (highTier).
+- Imposta "bestOverall": true solo sul migliore dei 3.
+- Scegli 1 vino del colore opposto (oppositeColor).
+- Spiegazione in italiano max 2 frasi brevi per vino.
+JSON:
+{"mainColor":"","lowTier":{"name":"","price":"","reason":"","bestOverall":false},"midTier":{"name":"","price":"","reason":"","bestOverall":true},"highTier":{"name":"","price":"","reason":"","bestOverall":false},"oppositeColor":{"name":"","price":"","reason":""}}`;
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
-      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
+      const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
       let data = null;
       let lastError = "";
 
       for (const m of models) {
-        const path = `/v1beta/models/${m}:generateContent?key=`;
-        const res = await fetch("https://" + domain + path + apiKey, {
+        const res = await fetch(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
               responseMimeType: "application/json",
-              thinkingConfig: { thinkingBudget: 0 }
+              temperature: 0.4
             }
           })
         });
         const json = await res.json();
-        if (json.candidates) {
+        if (json.candidates && json.candidates[0]?.content?.parts?.[0]?.text) {
           data = json;
           break;
         }
@@ -319,27 +358,19 @@ Rispondi SOLO con questo JSON valido:
       }
 
       if (!data) throw new Error(lastError);
-      const d = JSON.parse(data.candidates[0].content.parts[0].text);
+      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      cache.set(cacheKey, parsed);
 
-      const renderCard = (tier, item, isOpp = false) => `
-        <div class="card ${isOpp ? 'opp' : ''}">
-          <span class="badge">${tier}</span>
-          ${item.bestOverall ? '<span class="badge best">⭐ Miglior Pairing Assoluto</span>' : ''}
-          <div class="wname">${item.name} · ${item.price}</div>
-          <div class="wreason">${item.reason}</div>
-        </div>`;
-
-      out.innerHTML = `<h2>Colore consigliato: ${d.mainColor}</h2>` +
-        renderCard("Fascia Bassa", d.lowTier) +
-        renderCard("Fascia Media", d.midTier) +
-        renderCard("Fascia Alta", d.highTier) +
-        `<h2>Alternativa Colore Opposto</h2>` +
-        renderCard("Colore Opposto", d.oppositeColor, true);
-      out.scrollIntoView({ behavior: "smooth" });
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+      renderResult(parsed, elapsed, false);
     } catch (e) {
       out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore: ${e.message}</p>`;
+    } finally {
+      clearInterval(timerInterval);
+      goBtn.disabled = selected.size === 0;
     }
   }
 </script>
 </body>
 </html>
+
