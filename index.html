@@ -25,34 +25,7 @@
     .wname { font-weight: 700; font-size: 1rem; }
     .wreason { font-size: 0.88rem; color: #555; margin-top: 4px; line-height: 1.4; }
     .loader { text-align: center; margin-top: 24px; color: #6B2737; font-weight: 600; }
-    .spinner { width: 26px; height: 26px; border: 3px solid #E5DDD3; border-top-color: #6B2737; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 10px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .meta { text-align: right; font-size: 0.72rem; color: #8C827E; margin-top: 8px; }
-  </style>
-</head>
-<body>
-<div class="wrap">
-  <h1>fermento · staff</h1>
-  <div class="sub">Seleziona i piatti ordinati al tavolo</div>
-  
-  <div class="key-box" id="keyBox">
-    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua API Key di Google AI Studio">
-    <button class="btn" onclick="saveKey()">Salva</button>
-  </div>
-
-  <div id="menu"></div>
-  <div id="output"></div>
-</div>
-
-<div class="bar">
-  <span id="count">0 piatti selezionati</span>
-  <div>
-    <button class="btn" style="background:#555;margin-right:6px" onclick="resetAll()">Reset</button>
-    <button class="btn" id="goBtn" onclick="getPairings()" disabled>Trova 4 vini</button>
-  </div>
-</div>
-
-<script>
+    .spinner { width: 26px; height: 26px; border: 3px solid <script>
   const MENU = {
     "Antipasti": ["Dolce un corno!", "Dall'affettatrice", "Il cavolo del pariolino", "Palle in alto mare", "Ricciola fuor d'acqua", "La fame del pellegrino", "Figà e spàdon", "Il pesce del doge"],
     "Primi": ["Cercasi saraceno!", "Mamuthones", "Tempi bui", "Bianco, rosso e raspone"],
@@ -226,12 +199,13 @@
     "Argiolas Korem Bovale 2022 | Rosso | Sardegna | 1090 kr"
   ];
 
-  const COMPACT_WINES = WINES.map(w => {
+  // Pre-elaborazione istantanea all'avvio della pagina
+  const PARSED_WINES = WINES.map(w => {
     const [name, type, region, priceStr] = w.split(" | ");
     const price = parseInt(priceStr, 10);
     const tier = price <= 820 ? "BASSA" : (price <= 1250 ? "MEDIA" : "ALTA");
-    return `${name} (${type}, ${region}, ${price}kr, ${tier})`;
-  }).join("; ");
+    return { name, type, region, price, tier, text: `${name} [${type}, ${region}, ${price}kr, ${tier}]` };
+  });
 
   let selected = new Set();
 
@@ -290,6 +264,20 @@
     out.scrollIntoView({ behavior: "smooth" });
   }
 
+  async function fetchWithTimeout(url, options, timeoutMs = 12000) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(id);
+      return response;
+    } catch (err) {
+      clearTimeout(id);
+      if (err.name === "AbortError") throw new Error("Timeout connessione (12s). Riprova.");
+      throw err;
+    }
+  }
+
   async function getPairings() {
     const apiKey = localStorage.getItem("fermento_gemini_key") || document.getElementById("apiKeyInput").value.trim();
     if (!apiKey) {
@@ -299,11 +287,11 @@
     }
 
     const sortedDishes = [...selected].sort();
-    const cacheKey = "fermento_cache_v3_" + sortedDishes.join("|");
+    const cacheKey = "fermento_cache_v4_" + sortedDishes.join("|");
     const cachedRaw = localStorage.getItem(cacheKey);
     if (cachedRaw) {
       try {
-        renderResult(JSON.parse(cachedRaw), "0.0", "⚡ Dalla memoria del telefono");
+        renderResult(JSON.parse(cachedRaw), "0.0", "⚡ Dalla memoria");
         return;
       } catch (e) {}
     }
@@ -319,47 +307,61 @@
       if (t) t.textContent = ((performance.now() - startTime) / 1000).toFixed(1) + "s";
     }, 100);
 
+    // Pre-filtro rapido in JS: esclude i vini dolci se non ci sono dolci selezionati
+    const hasOnlyDesserts = sortedDishes.every(d => MENU["Dolci"].includes(d));
+    const hasAnyDessert = sortedDishes.some(d => MENU["Dolci"].includes(d));
+    const filteredList = PARSED_WINES
+      .filter(w => hasAnyDessert ? true : !w.type.includes("Dolce"))
+      .map(w => w.text)
+      .join("; ");
+
     const selectedDescriptions = sortedDishes.map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
     const prompt = `Sommelier Fermento (Göteborg). Piatti: ${selectedDescriptions}.
-Carta vini: ${COMPACT_WINES}.
+Carta vini: ${filteredList}.
 Regole:
-- Scegli SOLO vini dalla carta.
-- Determina il colore principale ideale (es. "Rosso" o "Bianco / Bollicine / Orange").
-- Del colore principale, scegli 1 vino con tag BASSA (lowTier), 1 con tag MEDIA (midTier), 1 con tag ALTA (highTier).
+- Scegli SOLO vini in carta.
+- Scegli colore ideale ("Rosso" oppure "Bianco / Bollicine / Orange").
+- Del colore ideale scegli 1 BASSA (lowTier), 1 MEDIA (midTier), 1 ALTA (highTier).
 - Imposta "bestOverall": true solo sul migliore dei 3.
 - Scegli 1 vino del colore opposto (oppositeColor).
-- Spiegazione in italiano max 2 frasi brevi per vino.
-JSON:
+- Spiegazione in italiano max 15 parole per vino.
+Rispondi SOLO con questo JSON:
 {"mainColor":"","lowTier":{"name":"","price":"","reason":"","bestOverall":false},"midTier":{"name":"","price":"","reason":"","bestOverall":true},"highTier":{"name":"","price":"","reason":"","bestOverall":false},"oppositeColor":{"name":"","price":"","reason":""}}`;
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
-      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
+      // Modelli veloci attuali (2026) con thinkingLevel: "minimal"
+      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
       let data = null;
       let usedModel = "";
       let lastError = "";
 
       for (const m of models) {
-        const res = await fetch(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.4,
-              maxOutputTokens: 500,
-              thinkingConfig: { thinkingBudget: 0 }
-            }
-          })
-        });
-        const json = await res.json();
-        if (json.candidates && json.candidates[0]?.content?.parts?.[0]?.text) {
-          data = json;
-          usedModel = m;
-          break;
+        try {
+          const res = await fetchWithTimeout(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.3,
+                maxOutputTokens: 450,
+                thinkingConfig: { thinkingLevel: "minimal" }
+              }
+            })
+          }, 12000);
+
+          const json = await res.json();
+          if (json.candidates && json.candidates[0]?.content?.parts?.[0]?.text) {
+            data = json;
+            usedModel = m;
+            break;
+          }
+          lastError = json.error ? json.error.message : "Errore risposta AI";
+        } catch (err) {
+          lastError = err.message;
         }
-        lastError = json.error ? json.error.message : "Errore risposta AI";
       }
 
       if (!data) throw new Error(lastError);
@@ -376,6 +378,3 @@ JSON:
     }
   }
 </script>
-</body>
-</html>
-
