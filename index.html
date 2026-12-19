@@ -25,6 +25,8 @@
     .best { background: #6B2737; color: #fff; margin-left: 6px; }
     .wname { font-weight: 700; font-size: 1rem; }
     .wreason { font-size: 0.88rem; color: #555; margin-top: 4px; }
+    .loader { text-align: center; margin-top: 24px; padding: 16px; background: #FFF; border-radius: 12px; border: 1px solid #E5DDD3; }
+    .timer-num { font-size: 1.4rem; font-weight: 700; color: #6B2737; font-variant-numeric: tabular-nums; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -81,151 +83,153 @@
   };
 
   const WINES = [
-    "Andreola Dirupo Valdobbiadene Superiore Brut | Bollicine | Veneto | 645 kr",
-    "Casa Caterina Brut Nature Cuvee 36 | Bollicine | Lombardia | 990 kr",
-    "Ferghettina Franciacorta Brut | Bollicine | Lombardia | 890 kr",
-    "Beatrice Cortese Inbolla Rosato | Bollicine | Piemonte | 890 kr",
-    "Marchesi di Gresy Moscato d'Asti La Serra | Bollicine Dolce | Piemonte | 620 kr",
-    "Balter 2016 Riserva Brut Trento | Bollicine | Trentino | 1190 kr",
-    "Ca del Bosco Prestige Rosé | Bollicine | Lombardia | 1490 kr",
-    "Ca del Bosco Cuvee Prestige | Bollicine | Lombardia | 1300 kr",
-    "Bellavista Satèn Franciacorta | Bollicine | Lombardia | 1620 kr",
-    "Cusumano 700slm Brut | Bollicine | Sicilia | 890 kr",
-    "Guy Michel Rosé Brut | Champagne | Francia | 1290 kr",
-    "Benoit Beaufort Tradition Grand Cru | Champagne | Francia | 990 kr",
-    "Chavost Blanc Assemblage Brut Nature | Champagne | Francia | 920 kr",
-    "Chavost Paradoxe Brut Nature | Champagne | Francia | 990 kr",
-    "Chavost Blanc de Chardonnay Brut Nature | Champagne | Francia | 1190 kr",
-    "Chavost Blanc de Meunier Brut Nature | Champagne | Francia | 1190 kr",
-    "Chavost Rosé Brut Nature | Champagne | Francia | 1590 kr",
-    "Beatrice Cortese Beami Sempre Rosato | Rosé | Piemonte | 680 kr",
-    "Fantini Calalenta Rosato | Rosé | Abruzzo | 560 kr",
-    "Canlibero Pink Freud | Rosé | Campania | 720 kr",
-    "Ottin Petite Arvine | Bianco | Val d'Aosta | 990 kr",
-    "Ottin Canto X Chardonnay | Bianco | Val d'Aosta | 1140 kr",
-    "Anselmet Chardonnay | Bianco | Val d'Aosta | 1290 kr",
-    "Fratelli Grasso Settembrino Langhe Chardonnay | Bianco | Piemonte | 720 kr",
-    "Delinquent Fin Cortese | Bianco | Piemonte | 680 kr",
-    "Marchesi di Gresy Villa Giulia Langhe Bianco | Bianco | Piemonte | 695 kr",
-    "Marchesi di Gresy Langhe Chardonnay | Bianco | Piemonte | 940 kr",
-    "Luca Canevaro Derthona Timorasso | Bianco | Piemonte | 860 kr",
-    "Poderi Aldo Conterno Bussiador Langhe 2021 | Bianco | Piemonte | 1720 kr",
-    "Paolo Manzone Roero Arneis | Bianco | Piemonte | 720 kr",
-    "Cascina Roera Le Aie Orangevin | Orange | Piemonte | 720 kr",
-    "Frecciarossa Gli Orti Riesling | Bianco | Lombardia | 690 kr",
-    "Tramin Gewurztraminer Nussbaumer | Bianco | Alto Adige | 860 kr",
-    "Tramin Gewurztraminer | Bianco | Alto Adige | 720 kr",
-    "Tramin Muller Thurgau | Bianco | Alto Adige | 695 kr",
-    "Tramin Tcuvée | Bianco | Alto Adige | 640 kr",
-    "J. Hofstätter Sauvignon Blanc | Bianco | Alto Adige | 690 kr",
-    "Stefano Pola Vigneti delle Dolomiti Riesling | Bianco | Veneto | 780 kr",
-    "Damijan Podversic Kaplja Orangevin | Orange | Friuli | 1190 kr",
-    "Damijan Podversic Ribolla Gialla Orangevin | Orange | Friuli | 1390 kr",
-    "Fattoria Amo Toscana Vernaccia | Bianco | Toscana | 670 kr",
-    "Guerrieri Guerriero Bianco | Bianco | Marche | 745 kr",
-    "Guerrieri Guerriero del Mare | Bianco | Marche | 990 kr",
-    "Masetti Mezzo Pieno Trebbiano | Bianco | Abruzzo | 820 kr",
-    "Fantini Calalenta Pecorino | Bianco | Abruzzo | 620 kr",
-    "Valentini Trebbiano 2020 | Bianco | Abruzzo | 2990 kr",
-    "Marco Carpineti Moro Bio Lazio Bianco | Bianco | Lazio | 820 kr",
-    "Canlibero Iastemma Orangevin | Orange | Campania | 845 kr",
-    "Canlibero V for Vittorio Orangevin | Orange | Campania | 820 kr",
-    "Enoz L'attimo Orangevin | Orange | Campania | 810 kr",
-    "Enoz La Mônade Orangevin | Orange | Campania | 810 kr",
-    "Vinosia L'Ariella Greco di Tufo | Bianco | Campania | 640 kr",
-    "Cusumano Jalè Chardonnay | Bianco | Sicilia | 960 kr",
-    "Cusumano Shamaris Grillo | Bianco | Sicilia | 690 kr",
-    "Cusumano Angibè | Bianco | Sicilia | 670 kr",
-    "Cusumano Alta Mora Etna Bianco | Bianco | Sicilia | 890 kr",
-    "Tenuta delle Terre Nere Etna Bianco Calderara Sottana | Bianco | Sicilia | 990 kr",
-    "Antonella Corda Vermentino di Sardegna | Bianco | Sardegna | 720 kr",
-    "Antonella Corda Kintari Vermentino di Gallura | Bianco | Sardegna | 820 kr",
-    "Flyinge Vingård Pegasus Natur Solaris | Bianco | Svezia | 720 kr",
-    "Flyinge Vingård Solera Svezia Solaris | Bianco | Svezia | 820 kr",
-    "Ottin Torrette Superieur Petit Rouge | Rosso | Val d'Aosta | 860 kr",
-    "Ottin L'emerico Pinot Nero | Rosso | Val d'Aosta | 1390 kr",
-    "Anselmet Semel Pater 2023 Pinot Nero | Rosso | Val d'Aosta | 1220 kr",
-    "Fratelli Grasso Trej | Rosso | Piemonte | 645 kr",
-    "Fratelli Grasso Barbaresco Vallegrande 2015 | Rosso | Piemonte | 990 kr",
-    "Paolo Manzone Nebbiolo d'Alba | Rosso | Piemonte | 790 kr",
-    "Paolo Manzone Barolo Riserva 2018 | Rosso | Piemonte | 1640 kr",
-    "Paolo Manzone Barolo Meriame 2016 | Rosso | Piemonte | 1590 kr",
-    "Paolo Manzone Barolo Serralunga 1,5L | Rosso | Piemonte | 1960 kr",
-    "Domenico Clerico Dolcetto d'Alba 2022 | Rosso | Piemonte | 660 kr",
-    "Domenico Clerico Barolo Aeroplanservaj 2019 | Rosso | Piemonte | 2190 kr",
-    "Luca Canevaro Colli Tortonesi Monleale Barbera | Rosso | Piemonte | 760 kr",
-    "Giacomo Conterno Vigna Arione 2021 Nebbiolo | Rosso | Piemonte | 2290 kr",
-    "Giacomo Conterno Vigna Francia 2019 Barbera | Rosso | Piemonte | 1490 kr",
-    "Giacomo Conterno Barolo Arione 2020 | Rosso | Piemonte | 4900 kr",
-    "Marchesi di Gresy Barbaresco Gaiun Martinenga 2020 | Rosso | Piemonte | 2190 kr",
-    "Marchesi di Gresy Langhe Virtus | Rosso | Piemonte | 1050 kr",
-    "Marchesi di Gresy Barbaresco Camp Gros 2016 | Rosso | Piemonte | 2490 kr",
-    "Marchesi di Gresy Merlot Da Solo 2012 | Rosso | Piemonte | 920 kr",
-    "Poderi Aldo Conterno Barolo Bussia 2020 | Rosso | Piemonte | 1990 kr",
-    "Rinaldi Giuseppe Barbera d'Alba 2023 | Rosso | Piemonte | 1590 kr",
-    "Vinory Nizza Saline 2020 Barbera | Rosso | Piemonte | 970 kr",
-    "Cascina Roera Barbera d'Asti San Martino 2020 | Rosso | Piemonte | 845 kr",
-    "Cascina Roera Cardin 2010 | Rosso | Piemonte | 770 kr",
-    "Beatrice Cortese Barbera d'Alba Barbea 2023 | Rosso | Piemonte | 780 kr",
-    "Beatrice Cortese Langhe Nebbiolo L'Altro 2022 | Rosso | Piemonte | 860 kr",
-    "Beatrice Cortese Langhe Nebbiolo 2021 | Rosso | Piemonte | 790 kr",
-    "Delinquent Schersa Nen Grignolino | Rosso | Piemonte | 705 kr",
-    "Delinquent Losna | Rosso | Piemonte | 690 kr",
-    "Delinquent Monferrato Nebbiolo Superiore | Rosso | Piemonte | 740 kr",
-    "Frecciarossa Carillo 2023 Pinot Nero | Rosso | Lombardia | 720 kr",
-    "Frecciarossa Giorgio Odero 2019 Pinot Nero | Rosso | Lombardia | 980 kr",
-    "Barbacan Rosso IGT 2021 Nebbiolo | Rosso | Lombardia | 790 kr",
-    "Barbacan Jazpemi 2021 Nebbiolo | Rosso | Lombardia | 1190 kr",
-    "Barbacan Sforzato della Valtellina | Rosso | Lombardia | 1890 kr",
-    "Barbacan Fracia Riserva 2019 | Rosso | Lombardia | 1740 kr",
-    "Corte San Benedetto Valpolicella Classico 2023 | Rosso | Veneto | 640 kr",
-    "Corte San Benedetto Ripasso Superiore 2019 | Rosso | Veneto | 720 kr",
-    "Corte San Benedetto Amarone Classico 2013 | Rosso | Veneto | 1200 kr",
-    "Monte dei Ragni Amarone Classico 2018 | Rosso | Veneto | 2990 kr",
-    "Damijan Podversic Prelit 2018 | Rosso | Friuli | 1190 kr",
-    "Moschioni Schioppettino 2012 | Rosso | Friuli | 1290 kr",
-    "Moschioni Celtico 2013 | Rosso | Friuli | 960 kr",
-    "Moschioni Real 2012 | Rosso | Friuli | 1090 kr",
-    "La Tosa Vignamorello 2020 | Rosso | Emilia-Romagna | 845 kr",
-    "La Tosa Luna Selvatica 2019 | Rosso | Emilia-Romagna | 980 kr",
-    "Ormanni Chianti Classico 2023 | Rosso | Toscana | 690 kr",
-    "Ormanni Chianti Classico Riserva Borro del Diavolo 2021 | Rosso | Toscana | 860 kr",
-    "Grattamacco Bolgheri DOC 2022 | Rosso | Toscana | 890 kr",
-    "Montevertine Le Pergole Torte 2020 | Rosso | Toscana | 4990 kr",
-    "Montevertine Pian del Ciampolo 2019 | Rosso | Toscana | 1190 kr",
-    "Podere Le Ripi Amore & Follia 2019 Syrah | Rosso | Toscana | 890 kr",
-    "Podere Le Ripi Brunello di Montalcino 2017 | Rosso | Toscana | 1790 kr",
-    "Tenuta San Guido Sassicaia 2021 | Rosso | Toscana | 5490 kr",
-    "Casanova di Neri Tenuta Nuova Brunello 2021 | Rosso | Toscana | 2450 kr",
-    "Casanova di Neri Brunello di Montalcino 2021 | Rosso | Toscana | 1490 kr",
-    "Guerrieri Guerriero Nero 2022 | Rosso | Marche | 770 kr",
-    "Milziade Altano Montefalco Rosso 2022 | Rosso | Umbria | 740 kr",
-    "Milziade Altano Sagrantino di Montefalco 2020 | Rosso | Umbria | 1080 kr",
-    "Masetti Quaranticinque 2020 Montepulciano | Rosso | Abruzzo | 990 kr",
-    "Marco Carpineti Tufaliccio | Rosso | Lazio | 740 kr",
-    "Luigi Tecce Satyricon 2019 Aglianico | Rosso | Campania | 890 kr",
-    "Luigi Tecce Puro Sangue Aglianico | Rosso | Campania | 1090 kr",
-    "Luigi Tecce Taurasi Poliphemo 2015 | Rosso | Campania | 1190 kr",
-    "Canlibero Super Sannios | Rosso | Campania | 720 kr",
-    "Enoz Il Chaos Primitivo | Rosso | Campania | 780 kr",
-    "Musto Carmelitano Piano del Moro 2015 Aglianico | Rosso | Basilicata | 790 kr",
-    "Parco dei Monaci Spaccasassi 2018 | Rosso | Basilicata | 920 kr",
-    "Tenuta delle Terre Nere Etna Rosso Santo Spirito 2023 | Rosso | Sicilia | 1090 kr",
-    "Tenuta delle Terre Nere Feudo di Mezzo | Rosso | Sicilia | 1090 kr",
-    "Tenuta delle Terre Nere Etna San Lorenzo | Rosso | Sicilia | 1290 kr",
-    "Tenuta delle Terre Nere Prephylloxera 2021/2023 | Rosso | Sicilia | 2290 kr",
-    "Tenuta delle Terre Nere Dagala di Bocca D'Orzo | Rosso | Sicilia | 2490 kr",
-    "Cortese Nostru Frappato | Rosso | Sicilia | 645 kr",
-    "Cusumano Noà | Rosso | Sicilia | 940 kr",
-    "Cusumano Alta Mora Etna Rosso | Rosso | Sicilia | 890 kr",
-    "Cusumano Sàgana Nero d'Avola | Rosso | Sicilia | 840 kr",
-    "Terre Sarde Passo Sardo 2023 Cannonau | Rosso | Sardegna | 620 kr",
-    "Argiolas Turriga 2020 | Rosso | Sardegna | 2390 kr",
-    "Argiolas Korem Bovale 2022 | Rosso | Sardegna | 1090 kr"
+    "Andreola Dirupo Valdobbiadene Superiore Brut|Bollicine|645 kr",
+    "Casa Caterina Brut Nature Cuvee 36|Bollicine|990 kr",
+    "Ferghettina Franciacorta Brut|Bollicine|890 kr",
+    "Beatrice Cortese Inbolla Rosato|Bollicine|890 kr",
+    "Marchesi di Gresy Moscato d'Asti La Serra|Bollicine Dolce|620 kr",
+    "Balter 2016 Riserva Brut Trento|Bollicine|1190 kr",
+    "Ca del Bosco Prestige Rosé|Bollicine|1490 kr",
+    "Ca del Bosco Cuvee Prestige|Bollicine|1300 kr",
+    "Bellavista Satèn Franciacorta|Bollicine|1620 kr",
+    "Cusumano 700slm Brut|Bollicine|890 kr",
+    "Guy Michel Rosé Brut|Champagne|1290 kr",
+    "Benoit Beaufort Tradition Grand Cru|Champagne|990 kr",
+    "Chavost Blanc Assemblage Brut Nature|Champagne|920 kr",
+    "Chavost Paradoxe Brut Nature|Champagne|990 kr",
+    "Chavost Blanc de Chardonnay Brut Nature|Champagne|1190 kr",
+    "Chavost Blanc de Meunier Brut Nature|Champagne|1190 kr",
+    "Chavost Rosé Brut Nature|Champagne|1590 kr",
+    "Beatrice Cortese Beami Sempre Rosato|Rosé|680 kr",
+    "Fantini Calalenta Rosato|Rosé|560 kr",
+    "Canlibero Pink Freud|Rosé|720 kr",
+    "Ottin Petite Arvine|Bianco|990 kr",
+    "Ottin Canto X Chardonnay|Bianco|1140 kr",
+    "Anselmet Chardonnay|Bianco|1290 kr",
+    "Fratelli Grasso Settembrino Langhe Chardonnay|Bianco|720 kr",
+    "Delinquent Fin Cortese|Bianco|680 kr",
+    "Marchesi di Gresy Villa Giulia Langhe Bianco|Bianco|695 kr",
+    "Marchesi di Gresy Langhe Chardonnay|Bianco|940 kr",
+    "Luca Canevaro Derthona Timorasso|Bianco|860 kr",
+    "Poderi Aldo Conterno Bussiador Langhe 2021|Bianco|1720 kr",
+    "Paolo Manzone Roero Arneis|Bianco|720 kr",
+    "Cascina Roera Le Aie Orangevin|Orange|720 kr",
+    "Frecciarossa Gli Orti Riesling|Bianco|690 kr",
+    "Tramin Gewurztraminer Nussbaumer|Bianco|860 kr",
+    "Tramin Gewurztraminer|Bianco|720 kr",
+    "Tramin Muller Thurgau|Bianco|695 kr",
+    "Tramin Tcuvée|Bianco|640 kr",
+    "J. Hofstätter Sauvignon Blanc|Bianco|690 kr",
+    "Stefano Pola Vigneti delle Dolomiti Riesling|Bianco|780 kr",
+    "Damijan Podversic Kaplja Orangevin|Orange|1190 kr",
+    "Damijan Podversic Ribolla Gialla Orangevin|Orange|1390 kr",
+    "Fattoria Amo Toscana Vernaccia|Bianco|670 kr",
+    "Guerrieri Guerriero Bianco|Bianco|745 kr",
+    "Guerrieri Guerriero del Mare|Bianco|990 kr",
+    "Masetti Mezzo Pieno Trebbiano|Bianco|820 kr",
+    "Fantini Calalenta Pecorino|Bianco|620 kr",
+    "Valentini Trebbiano 2020|Bianco|2990 kr",
+    "Marco Carpineti Moro Bio Lazio Bianco|Bianco|820 kr",
+    "Canlibero Iastemma Orangevin|Orange|845 kr",
+    "Canlibero V for Vittorio Orangevin|Orange|820 kr",
+    "Enoz L'attimo Orangevin|Orange|810 kr",
+    "Enoz La Mônade Orangevin|Orange|810 kr",
+    "Vinosia L'Ariella Greco di Tufo|Bianco|640 kr",
+    "Cusumano Jalè Chardonnay|Bianco|960 kr",
+    "Cusumano Shamaris Grillo|Bianco|690 kr",
+    "Cusumano Angibè|Bianco|670 kr",
+    "Cusumano Alta Mora Etna Bianco|Bianco|890 kr",
+    "Tenuta delle Terre Nere Etna Bianco Calderara Sottana|Bianco|990 kr",
+    "Antonella Corda Vermentino di Sardegna|Bianco|720 kr",
+    "Antonella Corda Kintari Vermentino di Gallura|Bianco|820 kr",
+    "Flyinge Vingård Pegasus Natur Solaris|Bianco|720 kr",
+    "Flyinge Vingård Solera Svezia Solaris|Bianco|820 kr",
+    "Ottin Torrette Superieur Petit Rouge|Rosso|860 kr",
+    "Ottin L'emerico Pinot Nero|Rosso|1390 kr",
+    "Anselmet Semel Pater 2023 Pinot Nero|Rosso|1220 kr",
+    "Fratelli Grasso Trej|Rosso|645 kr",
+    "Fratelli Grasso Barbaresco Vallegrande 2015|Rosso|990 kr",
+    "Paolo Manzone Nebbiolo d'Alba|Rosso|790 kr",
+    "Paolo Manzone Barolo Riserva 2018|Rosso|1640 kr",
+    "Paolo Manzone Barolo Meriame 2016|Rosso|1590 kr",
+    "Paolo Manzone Barolo Serralunga 1,5L|Rosso|1960 kr",
+    "Domenico Clerico Dolcetto d'Alba 2022|Rosso|660 kr",
+    "Domenico Clerico Barolo Aeroplanservaj 2019|Rosso|2190 kr",
+    "Luca Canevaro Colli Tortonesi Monleale Barbera|Rosso|760 kr",
+    "Giacomo Conterno Vigna Arione 2021 Nebbiolo|Rosso|2290 kr",
+    "Giacomo Conterno Vigna Francia 2019 Barbera|Rosso|1490 kr",
+    "Giacomo Conterno Barolo Arione 2020|Rosso|4900 kr",
+    "Marchesi di Gresy Barbaresco Gaiun Martinenga 2020|Rosso|2190 kr",
+    "Marchesi di Gresy Langhe Virtus|Rosso|1050 kr",
+    "Marchesi di Gresy Barbaresco Camp Gros 2016|Rosso|2490 kr",
+    "Marchesi di Gresy Merlot Da Solo 2012|Rosso|920 kr",
+    "Poderi Aldo Conterno Barolo Bussia 2020|Rosso|1990 kr",
+    "Rinaldi Giuseppe Barbera d'Alba 2023|Rosso|1590 kr",
+    "Vinory Nizza Saline 2020 Barbera|Rosso|970 kr",
+    "Cascina Roera Barbera d'Asti San Martino 2020|Rosso|845 kr",
+    "Cascina Roera Cardin 2010|Rosso|770 kr",
+    "Beatrice Cortese Barbera d'Alba Barbea 2023|Rosso|780 kr",
+    "Beatrice Cortese Langhe Nebbiolo L'Altro 2022|Rosso|860 kr",
+    "Beatrice Cortese Langhe Nebbiolo 2021|Rosso|790 kr",
+    "Delinquent Schersa Nen Grignolino|Rosso|705 kr",
+    "Delinquent Losna|Rosso|690 kr",
+    "Delinquent Monferrato Nebbiolo Superiore|Rosso|740 kr",
+    "Frecciarossa Carillo 2023 Pinot Nero|Rosso|720 kr",
+    "Frecciarossa Giorgio Odero 2019 Pinot Nero|Rosso|980 kr",
+    "Barbacan Rosso IGT 2021 Nebbiolo|Rosso|790 kr",
+    "Barbacan Jazpemi 2021 Nebbiolo|Rosso|1190 kr",
+    "Barbacan Sforzato della Valtellina|Rosso|1890 kr",
+    "Barbacan Fracia Riserva 2019|Rosso|1740 kr",
+    "Corte San Benedetto Valpolicella Classico 2023|Rosso|640 kr",
+    "Corte San Benedetto Ripasso Superiore 2019|Rosso|720 kr",
+    "Corte San Benedetto Amarone Classico 2013|Rosso|1200 kr",
+    "Monte dei Ragni Amarone Classico 2018|Rosso|2990 kr",
+    "Damijan Podversic Prelit 2018|Rosso|1190 kr",
+    "Moschioni Schioppettino 2012|Rosso|1290 kr",
+    "Moschioni Celtico 2013|Rosso|960 kr",
+    "Moschioni Real 2012|Rosso|1090 kr",
+    "La Tosa Vignamorello 2020|Rosso|845 kr",
+    "La Tosa Luna Selvatica 2019|Rosso|980 kr",
+    "Ormanni Chianti Classico 2023|Rosso|690 kr",
+    "Ormanni Chianti Classico Riserva Borro del Diavolo 2021|Rosso|860 kr",
+    "Grattamacco Bolgheri DOC 2022|Rosso|890 kr",
+    "Montevertine Le Pergole Torte 2020|Rosso|4990 kr",
+    "Montevertine Pian del Ciampolo 2019|Rosso|1190 kr",
+    "Podere Le Ripi Amore & Follia 2019 Syrah|Rosso|890 kr",
+    "Podere Le Ripi Brunello di Montalcino 2017|Rosso|1790 kr",
+    "Tenuta San Guido Sassicaia 2021|Rosso|5490 kr",
+    "Casanova di Neri Tenuta Nuova Brunello 2021|Rosso|2450 kr",
+    "Casanova di Neri Brunello di Montalcino 2021|Rosso|1490 kr",
+    "Guerrieri Guerriero Nero 2022|Rosso|770 kr",
+    "Milziade Altano Montefalco Rosso 2022|Rosso|740 kr",
+    "Milziade Altano Sagrantino di Montefalco 2020|Rosso|1080 kr",
+    "Masetti Quaranticinque 2020 Montepulciano|Rosso|990 kr",
+    "Marco Carpineti Tufaliccio|Rosso|740 kr",
+    "Luigi Tecce Satyricon 2019 Aglianico|Rosso|890 kr",
+    "Luigi Tecce Puro Sangue Aglianico|Rosso|1090 kr",
+    "Luigi Tecce Taurasi Poliphemo 2015|Rosso|1190 kr",
+    "Canlibero Super Sannios|Rosso|720 kr",
+    "Enoz Il Chaos Primitivo|Rosso|780 kr",
+    "Musto Carmelitano Piano del Moro 2015 Aglianico|Rosso|790 kr",
+    "Parco dei Monaci Spaccasassi 2018|Rosso|920 kr",
+    "Tenuta delle Terre Nere Etna Rosso Santo Spirito 2023|Rosso|1090 kr",
+    "Tenuta delle Terre Nere Feudo di Mezzo|Rosso|1090 kr",
+    "Tenuta delle Terre Nere Etna San Lorenzo|Rosso|1290 kr",
+    "Tenuta delle Terre Nere Prephylloxera 2021/2023|Rosso|2290 kr",
+    "Tenuta delle Terre Nere Dagala di Bocca D'Orzo|Rosso|2490 kr",
+    "Cortese Nostru Frappato|Rosso|645 kr",
+    "Cusumano Noà|Rosso|940 kr",
+    "Cusumano Alta Mora Etna Rosso|Rosso|890 kr",
+    "Cusumano Sàgana Nero d'Avola|Rosso|840 kr",
+    "Terre Sarde Passo Sardo 2023 Cannonau|Rosso|620 kr",
+    "Argiolas Turriga 2020|Rosso|2390 kr",
+    "Argiolas Korem Bovale 2022|Rosso|1090 kr"
   ];
 
   const selected = new Set();
   const CACHE = new Map();
+  let timerInterval = null;
+
   const keyBox = document.getElementById("keyBox");
   const keyToggle = document.getElementById("keyToggle");
   const apiKeyInput = document.getElementById("apiKeyInput");
@@ -282,6 +286,7 @@
   }
 
   document.getElementById("resetBtn").addEventListener("click", () => {
+    if (timerInterval) clearInterval(timerInterval);
     selected.clear();
     document.querySelectorAll(".dish").forEach(d => d.classList.remove("active"));
     document.getElementById("count").textContent = "0 piatti selezionati";
@@ -289,7 +294,7 @@
     document.getElementById("output").innerHTML = "";
   });
 
-  function renderResults(d) {
+  function renderResults(d, elapsedSec) {
     const out = document.getElementById("output");
     const renderCard = (tier, item, isOpp = false) => `
       <div class="card ${isOpp ? 'opp' : ''}">
@@ -304,7 +309,8 @@
       renderCard("Fascia Media", d.midTier) +
       renderCard("Fascia Alta", d.highTier) +
       `<h2>Alternativa Colore Opposto</h2>` +
-      renderCard("Colore Opposto", d.oppositeColor, true);
+      renderCard("Colore Opposto", d.oppositeColor, true) +
+      `<p style='text-align:center;font-size:0.78rem;color:#888;margin-top:14px'>⏱️ Risposta generata in ${elapsedSec}s</p>`;
     out.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -318,84 +324,75 @@
 
     const cacheKey = [...selected].sort().join("|");
     if (CACHE.has(cacheKey)) {
-      renderResults(CACHE.get(cacheKey));
+      renderResults(CACHE.get(cacheKey), "0.0");
       return;
     }
 
     const goBtn = document.getElementById("goBtn");
     const out = document.getElementById("output");
     goBtn.disabled = true;
-    out.innerHTML = "<p style='text-align:center;margin-top:20px'>Analisi sommelier in corso...</p>";
+
+    const t0 = performance.now();
+    out.innerHTML = `
+      <div class="loader">
+        <div>Analisi sommelier in corso...</div>
+        <div class="timer-num" id="liveTimer">0.0s</div>
+      </div>`;
+    out.scrollIntoView({ behavior: "smooth" });
+
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      const el = document.getElementById("liveTimer");
+      if (el) el.textContent = `${((performance.now() - t0) / 1000).toFixed(1)}s`;
+    }, 100);
 
     const selectedDescriptions = [...selected].map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
-    const prompt = `Sei il sommelier del ristorante italiano Fermento a Göteborg.
-Piatti ordinati al tavolo: ${selectedDescriptions}.
-Carta dei vini disponibile: ${WINES.join(" | ")}.
+    const prompt = `Sommelier ristorante Fermento (Göteborg). Piatti: ${selectedDescriptions}.
+Carta vini (Nome|Tipo|Prezzo):
+${WINES.join("\n")}
 
-Compito:
-1. Scegli ESCLUSIVAMENTE vini presenti nella lista sopra.
-2. Stabilisci il colore principale più adatto per l'intero pasto (es. "Rosso" oppure "Bianco / Bollicine / Orange").
-3. Tra tutti i vini adatti di quel colore principale, dividili mentalmente in terzili di prezzo (bassa, media, alta) e scegli 1 vino per ogni fascia: lowTier, midTier, highTier.
-4. Indica quale dei 3 è il miglior pairing assoluto impostando "bestOverall": true solo su quello.
-5. Scegli 1 vino del colore opposto (oppositeColor) che regga comunque bene l'abbinamento.
-6. Scrivi una spiegazione da sommelier di 2 frasi brevi (in italiano) per ogni vino.
-
-Rispondi SOLO con questo JSON valido:
-{
-  "mainColor": "Nome colore",
-  "lowTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
-  "midTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": true },
-  "highTier": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo", "bestOverall": false },
-  "oppositeColor": { "name": "Nome vino", "price": "XXX kr", "reason": "Motivo" }
-}`;
+Regole:
+- Scegli SOLO vini in carta.
+- Colore principale più adatto al pasto ("Rosso" o "Bianco / Bollicine / Orange").
+- Del colore principale scegli 3 vini adatti per fascia prezzo (lowTier, midTier, highTier) e imposta "bestOverall": true solo sul migliore assoluto.
+- Scegli 1 vino del colore opposto (oppositeColor) che regga i piatti.
+- Motivo: max 2 frasi brevi in italiano.
+- Rispondi SOLO in JSON: {"mainColor":"","lowTier":{"name":"","price":"","reason":"","bestOverall":false},"midTier":{"name":"","price":"","reason":"","bestOverall":true},"highTier":{"name":"","price":"","reason":"","bestOverall":false},"oppositeColor":{"name":"","price":"","reason":""}}`;
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
-      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
-      let data = null;
-      let lastError = "";
-
-      for (const m of models) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 15000);
-        try {
-          const res = await fetch(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.2,
-                thinkingConfig: { thinkingBudget: 0 }
-              }
-            })
-          });
-          clearTimeout(timer);
-          const json = await res.json();
-          if (json.candidates && json.candidates[0] && json.candidates[0].content) {
-            data = json;
-            break;
+      const url = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingLevel: "MINIMAL" }
           }
-          lastError = json.error ? json.error.message : "Errore risposta AI";
-        } catch (err) {
-          clearTimeout(timer);
-          lastError = err.name === "AbortError" ? "Tempo scaduto (15s)" : err.message;
-        }
+        })
+      });
+
+      const json = await res.json();
+      if (!json.candidates || !json.candidates[0] || !json.candidates[0].content) {
+        throw new Error(json.error ? json.error.message : "Errore risposta AI");
       }
 
-      if (!data) throw new Error(lastError);
-      const rawText = data.candidates[0].content.parts[0].text;
+      const rawText = json.candidates[0].content.parts[0].text;
       const start = rawText.indexOf("{");
       const end = rawText.lastIndexOf("}");
       const cleanJson = (start !== -1 && end !== -1) ? rawText.slice(start, end + 1) : rawText;
       const d = JSON.parse(cleanJson);
 
+      clearInterval(timerInterval);
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
       CACHE.set(cacheKey, d);
-      renderResults(d);
+      renderResults(d, sec);
     } catch (e) {
-      out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore: ${e.message}</p>`;
+      clearInterval(timerInterval);
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore dopo ${sec}s: ${e.message}</p>`;
     } finally {
       goBtn.disabled = selected.size === 0;
     }
