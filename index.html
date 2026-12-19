@@ -299,7 +299,7 @@
     }
 
     const sortedDishes = [...selected].sort();
-    const cacheKey = "fermento_cache_v2_" + sortedDishes.join("|");
+    const cacheKey = "fermento_cache_v3_" + sortedDishes.join("|");
     const cachedRaw = localStorage.getItem(cacheKey);
     if (cachedRaw) {
       try {
@@ -378,3 +378,4 @@ JSON:
 </script>
 </body>
 </html>
+
