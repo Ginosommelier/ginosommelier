@@ -226,7 +226,6 @@
     "Argiolas Korem Bovale 2022 | Rosso | Sardegna | 1090 kr"
   ];
 
-  // Pre-elabora i vini una sola volta al caricamento per alleggerire il prompt
   const COMPACT_WINES = WINES.map(w => {
     const [name, type, region, priceStr] = w.split(" | ");
     const price = parseInt(priceStr, 10);
@@ -235,7 +234,6 @@
   }).join("; ");
 
   let selected = new Set();
-  const cache = new Map();
 
   const savedKey = localStorage.getItem("fermento_gemini_key");
   if (savedKey) {
@@ -272,7 +270,7 @@
     document.getElementById("output").innerHTML = "";
   }
 
-  function renderResult(d, elapsedSec, fromCache = false) {
+  function renderResult(d, elapsedSec, infoLabel) {
     const out = document.getElementById("output");
     const renderCard = (tier, item, isOpp = false) => `
       <div class="card ${isOpp ? 'opp' : ''}">
@@ -288,8 +286,21 @@
       renderCard("Fascia Alta (> 1250 kr)", d.highTier) +
       `<h2>Alternativa Colore Opposto</h2>` +
       renderCard("Colore Opposto", d.oppositeColor, true) +
-      `<div class="meta">${fromCache ? "⚡ Risposta istantanea dalla cache" : `Risposta in ${elapsedSec}s`}</div>`;
+      `<div class="meta">${infoLabel} · ${elapsedSec}s</div>`;
     out.scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(id);
+      return response;
+    } catch (err) {
+      clearTimeout(id);
+      throw err;
+    }
   }
 
   async function getPairings() {
@@ -301,10 +312,13 @@
     }
 
     const sortedDishes = [...selected].sort();
-    const cacheKey = sortedDishes.join("|");
-    if (cache.has(cacheKey)) {
-      renderResult(cache.get(cacheKey), "0.0", true);
-      return;
+    const cacheKey = "fermento_cache_v1_" + sortedDishes.join("|");
+    const cachedRaw = localStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      try {
+        renderResult(JSON.parse(cachedRaw), "0.0", "⚡ Dalla memoria del telefono");
+        return;
+      } catch (e) {}
     }
 
     const goBtn = document.getElementById("goBtn");
@@ -333,36 +347,44 @@ JSON:
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
-      const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
       let data = null;
+      let usedModel = "";
       let lastError = "";
 
       for (const m of models) {
-        const res = await fetch(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.4
-            }
-          })
-        });
-        const json = await res.json();
-        if (json.candidates && json.candidates[0]?.content?.parts?.[0]?.text) {
-          data = json;
-          break;
+        try {
+          const res = await fetchWithTimeout(`https://${domain}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.4,
+                maxOutputTokens: 500,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
+            })
+          }, 8000);
+          const json = await res.json();
+          if (json.candidates && json.candidates[0]?.content?.parts?.[0]?.text) {
+            data = json;
+            usedModel = m;
+            break;
+          }
+          lastError = json.error ? json.error.message : "Errore risposta AI";
+        } catch (err) {
+          lastError = err.name === "AbortError" ? `Timeout su ${m}` : err.message;
         }
-        lastError = json.error ? json.error.message : "Errore risposta AI";
       }
 
       if (!data) throw new Error(lastError);
       const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
-      cache.set(cacheKey, parsed);
+      try { localStorage.setItem(cacheKey, JSON.stringify(parsed)); } catch (e) {}
 
       const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
-      renderResult(parsed, elapsed, false);
+      renderResult(parsed, elapsed, usedModel);
     } catch (e) {
       out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore: ${e.message}</p>`;
     } finally {
