@@ -226,6 +226,29 @@
     "Argiolas Korem Bovale 2022|Rosso|1090 kr"
   ];
 
+  const WINE_ITEM_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      name: { type: "STRING" },
+      price: { type: "STRING" },
+      reason: { type: "STRING" },
+      bestOverall: { type: "BOOLEAN" }
+    },
+    required: ["name", "price", "reason"]
+  };
+
+  const RESPONSE_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      mainColor: { type: "STRING" },
+      lowTier: WINE_ITEM_SCHEMA,
+      midTier: WINE_ITEM_SCHEMA,
+      highTier: WINE_ITEM_SCHEMA,
+      oppositeColor: WINE_ITEM_SCHEMA
+    },
+    required: ["mainColor", "lowTier", "midTier", "highTier", "oppositeColor"]
+  };
+
   const selected = new Set();
   const CACHE = new Map();
   let timerInterval = null;
@@ -347,17 +370,16 @@
     }, 100);
 
     const selectedDescriptions = [...selected].map(d => `${d} (${MENU_DETAILS[d] || ""})`).join("; ");
-    const prompt = `Sommelier ristorante Fermento (Göteborg). Piatti: ${selectedDescriptions}.
+    const prompt = `Sei il sommelier del ristorante Fermento (Göteborg). Piatti ordinati: ${selectedDescriptions}.
 Carta vini (Nome|Tipo|Prezzo):
 ${WINES.join("\n")}
 
 Regole:
-- Scegli SOLO vini in carta.
-- Colore principale più adatto al pasto ("Rosso" o "Bianco / Bollicine / Orange").
-- Del colore principale scegli 3 vini adatti per fascia prezzo (lowTier, midTier, highTier) e imposta "bestOverall": true solo sul migliore assoluto.
-- Scegli 1 vino del colore opposto (oppositeColor) che regga i piatti.
-- Motivo: max 2 frasi brevi in italiano.
-- Rispondi SOLO in JSON: {"mainColor":"","lowTier":{"name":"","price":"","reason":"","bestOverall":false},"midTier":{"name":"","price":"","reason":"","bestOverall":true},"highTier":{"name":"","price":"","reason":"","bestOverall":false},"oppositeColor":{"name":"","price":"","reason":""}}`;
+- Scegli ESCLUSIVAMENTE vini dalla carta qui sopra.
+- Stabilisci il colore principale più adatto ("Rosso" oppure "Bianco / Bollicine / Orange").
+- Del colore principale scegli 3 vini adatti divisi per fascia di prezzo (lowTier, midTier, highTier) e imposta bestOverall: true solo sul migliore assoluto dei 3.
+- Scegli 1 vino del colore opposto (oppositeColor) che regga comunque bene i piatti.
+- Scrivi una motivazione da sommelier in italiano di max 2 frasi brevi per ogni vino.`;
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
@@ -369,6 +391,7 @@ Regole:
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: "application/json",
+            responseSchema: RESPONSE_SCHEMA,
             thinkingConfig: { thinkingLevel: "MINIMAL" }
           }
         })
@@ -379,11 +402,7 @@ Regole:
         throw new Error(json.error ? json.error.message : "Errore risposta AI");
       }
 
-      const rawText = json.candidates[0].content.parts[0].text;
-      const start = rawText.indexOf("{");
-      const end = rawText.lastIndexOf("}");
-      const cleanJson = (start !== -1 && end !== -1) ? rawText.slice(start, end + 1) : rawText;
-      const d = JSON.parse(cleanJson);
+      const d = JSON.parse(json.candidates[0].content.parts[0].text);
 
       clearInterval(timerInterval);
       const sec = ((performance.now() - t0) / 1000).toFixed(1);
