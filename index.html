@@ -34,7 +34,7 @@
   <div class="key-toggle" id="keyToggle">Modifica API Key</div>
   
   <div class="key-box" id="keyBox">
-    <input type="password" id="apiKeyInput" placeholder="Incolla API Key Google AI Studio (AIzaSy...)">
+    <input type="password" id="apiKeyInput" placeholder="Incolla API Key Google AI Studio">
     <button class="btn" type="button" id="saveKeyBtn">Salva</button>
   </div>
 
@@ -225,6 +225,7 @@
   ];
 
   const selected = new Set();
+  const CACHE = new Map();
   const keyBox = document.getElementById("keyBox");
   const keyToggle = document.getElementById("keyToggle");
   const apiKeyInput = document.getElementById("apiKeyInput");
@@ -288,11 +289,36 @@
     document.getElementById("output").innerHTML = "";
   });
 
+  function renderResults(d) {
+    const out = document.getElementById("output");
+    const renderCard = (tier, item, isOpp = false) => `
+      <div class="card ${isOpp ? 'opp' : ''}">
+        <span class="badge">${tier}</span>
+        ${item.bestOverall ? '<span class="badge best">⭐ Miglior Pairing Assoluto</span>' : ''}
+        <div class="wname">${item.name} · ${item.price}</div>
+        <div class="wreason">${item.reason}</div>
+      </div>`;
+
+    out.innerHTML = `<h2>Colore consigliato: ${d.mainColor}</h2>` +
+      renderCard("Fascia Bassa", d.lowTier) +
+      renderCard("Fascia Media", d.midTier) +
+      renderCard("Fascia Alta", d.highTier) +
+      `<h2>Alternativa Colore Opposto</h2>` +
+      renderCard("Colore Opposto", d.oppositeColor, true);
+    out.scrollIntoView({ behavior: "smooth" });
+  }
+
   document.getElementById("goBtn").addEventListener("click", async () => {
     const apiKey = (localStorage.getItem("fermento_gemini_key") || apiKeyInput.value).trim();
     if (!apiKey) {
       keyBox.style.display = "flex";
       alert("Inserisci prima la tua API Key!");
+      return;
+    }
+
+    const cacheKey = [...selected].sort().join("|");
+    if (CACHE.has(cacheKey)) {
+      renderResults(CACHE.get(cacheKey));
       return;
     }
 
@@ -325,7 +351,7 @@ Rispondi SOLO con questo JSON valido:
 
     try {
       const domain = ["generativelanguage", "googleapis", "com"].join(".");
-      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
       let data = null;
       let lastError = "";
 
@@ -339,7 +365,11 @@ Rispondi SOLO con questo JSON valido:
             signal: controller.signal,
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.2,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
             })
           });
           clearTimeout(timer);
@@ -362,21 +392,8 @@ Rispondi SOLO con questo JSON valido:
       const cleanJson = (start !== -1 && end !== -1) ? rawText.slice(start, end + 1) : rawText;
       const d = JSON.parse(cleanJson);
 
-      const renderCard = (tier, item, isOpp = false) => `
-        <div class="card ${isOpp ? 'opp' : ''}">
-          <span class="badge">${tier}</span>
-          ${item.bestOverall ? '<span class="badge best">⭐ Miglior Pairing Assoluto</span>' : ''}
-          <div class="wname">${item.name} · ${item.price}</div>
-          <div class="wreason">${item.reason}</div>
-        </div>`;
-
-      out.innerHTML = `<h2>Colore consigliato: ${d.mainColor}</h2>` +
-        renderCard("Fascia Bassa", d.lowTier) +
-        renderCard("Fascia Media", d.midTier) +
-        renderCard("Fascia Alta", d.highTier) +
-        `<h2>Alternativa Colore Opposto</h2>` +
-        renderCard("Colore Opposto", d.oppositeColor, true);
-      out.scrollIntoView({ behavior: "smooth" });
+      CACHE.set(cacheKey, d);
+      renderResults(d);
     } catch (e) {
       out.innerHTML = `<p style='color:red;text-align:center;margin-top:20px'>Errore: ${e.message}</p>`;
     } finally {
